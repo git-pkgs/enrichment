@@ -14,18 +14,63 @@ type RegistriesClient struct {
 	client *registries.Client
 }
 
-// NewRegistriesClient creates a client that queries registries directly.
-func NewRegistriesClient() *RegistriesClient {
-	return newRegistriesClient(defaultUserAgent)
+// RegistriesOption configures a RegistriesClient.
+type RegistriesOption func(*registriesOptions)
+
+type registriesOptions struct {
+	client    *registries.Client
+	userAgent string
 }
 
-func newRegistriesClient(userAgent string) *RegistriesClient {
+// WithRegistriesClient makes the RegistriesClient send every request through
+// c instead of building its own registries client. Use it to route lookups
+// through a caching proxy, a private registry mirror or a custom transport.
+// A nil c is ignored.
+//
+// WARNING: the default client refuses to dial loopback, RFC 1918 and
+// link-local addresses, because a PURL's repository_url qualifier is
+// attacker-controlled and would otherwise let a crafted PURL reach internal
+// services (SSRF). An injected client gets none of that protection. If it
+// may see untrusted PURLs, the caller must enforce an equivalent check
+// itself, for example by building it with client.WithSafeHTTP().
+//
+// The injected client's UserAgent is used as is;
+// WithRegistriesUserAgent does not change it.
+func WithRegistriesClient(c *registries.Client) RegistriesOption {
+	return func(o *registriesOptions) {
+		o.client = c
+	}
+}
+
+// WithRegistriesUserAgent sets the User-Agent for the default registries
+// client. It has no effect when WithRegistriesClient supplies a client.
+func WithRegistriesUserAgent(userAgent string) RegistriesOption {
+	return func(o *registriesOptions) {
+		o.userAgent = userAgent
+	}
+}
+
+// NewRegistriesClient creates a client that queries registries directly.
+// With no options it uses a registries client whose transport refuses
+// loopback, RFC 1918 and link-local targets.
+func NewRegistriesClient(opts ...RegistriesOption) *RegistriesClient {
+	o := registriesOptions{userAgent: defaultUserAgent}
+	for _, opt := range opts {
+		opt(&o)
+	}
+	if o.client != nil {
+		return &RegistriesClient{client: o.client}
+	}
 	// PURLs may carry an attacker-supplied repository_url qualifier that
 	// NewFromPURL/BulkFetchPackages will fetch from; gate the client's
 	// transport so loopback/RFC1918/link-local targets are refused.
 	c := registries.NewClient(client.WithSafeHTTP())
-	c.UserAgent = userAgent
+	c.UserAgent = o.userAgent
 	return &RegistriesClient{client: c}
+}
+
+func newRegistriesClient(userAgent string) *RegistriesClient {
+	return NewRegistriesClient(WithRegistriesUserAgent(userAgent))
 }
 
 func (c *RegistriesClient) BulkLookup(ctx context.Context, purls []string) (map[string]*PackageInfo, error) {

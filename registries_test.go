@@ -52,7 +52,7 @@ func TestNewRegistriesClientWithInjectedClient(t *testing.T) {
 
 	injected := registries.NewClient(registryclient.WithHTTPClient(srv.Client()))
 	injected.UserAgent = "proxy-test"
-	c := NewRegistriesClient(WithRegistriesClient(injected), WithRegistriesUserAgent("ignored"))
+	c := NewRegistriesClient(WithRegistriesClient(injected))
 	if c.client != injected {
 		t.Fatal("NewRegistriesClient did not use the injected client")
 	}
@@ -80,7 +80,6 @@ func TestNewRegistriesClientOptions(t *testing.T) {
 		wantUA string
 	}{
 		{name: "defaults", wantUA: defaultUserAgent},
-		{name: "user agent", opts: []RegistriesOption{WithRegistriesUserAgent("custom/1.0")}, wantUA: "custom/1.0"},
 		{name: "nil client falls back to default", opts: []RegistriesOption{WithRegistriesClient(nil)}, wantUA: defaultUserAgent},
 	}
 	for _, tt := range tests {

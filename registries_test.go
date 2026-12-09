@@ -35,6 +35,84 @@ func TestRegistriesClientBlocksLoopbackRepositoryURL(t *testing.T) {
 	}
 }
 
+func TestNewRegistriesClientWithInjectedClient(t *testing.T) {
+	var hits atomic.Int32
+	var gotUA atomic.Value
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		gotUA.Store(r.Header.Get("User-Agent"))
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{
+  "_id": "example",
+  "versions": {"1.0.0": {}},
+  "time": {"1.0.0": "2026-01-01T00:00:00Z"}
+}`))
+	}))
+	defer srv.Close()
+
+	injected := registries.NewClient(registryclient.WithHTTPClient(srv.Client()))
+	injected.UserAgent = "proxy-test"
+	c := NewRegistriesClient(WithRegistriesClient(injected))
+	if c.client != injected {
+		t.Fatal("NewRegistriesClient did not use the injected client")
+	}
+
+	purl := "pkg:npm/example?repository_url=" + url.QueryEscape(srv.URL)
+	versions, err := c.GetVersions(context.Background(), purl)
+	if err != nil {
+		t.Fatalf("GetVersions: %v", err)
+	}
+	if len(versions) != 1 || versions[0].Number != "1.0.0" {
+		t.Fatalf("GetVersions() = %+v, want [1.0.0]", versions)
+	}
+	if hits.Load() == 0 {
+		t.Fatal("injected client did not reach the loopback server")
+	}
+	if ua, _ := gotUA.Load().(string); ua != "proxy-test" {
+		t.Fatalf("User-Agent = %q, want the injected client's %q", ua, "proxy-test")
+	}
+}
+
+func TestNewRegistriesClientOptions(t *testing.T) {
+	tests := []struct {
+		name   string
+		opts   []RegistriesOption
+		wantUA string
+	}{
+		{name: "defaults", wantUA: defaultUserAgent},
+		{name: "nil client falls back to default", opts: []RegistriesOption{WithRegistriesClient(nil)}, wantUA: defaultUserAgent},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := NewRegistriesClient(tt.opts...)
+			if c == nil || c.client == nil {
+				t.Fatal("NewRegistriesClient returned a nil client")
+			}
+			if c.client.UserAgent != tt.wantUA {
+				t.Fatalf("UserAgent = %q, want %q", c.client.UserAgent, tt.wantUA)
+			}
+		})
+	}
+}
+
+func TestNewRegistriesClientNilClientKeepsSafeHTTP(t *testing.T) {
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	c := NewRegistriesClient(WithRegistriesClient(nil))
+	purl := "pkg:npm/lodash?repository_url=" + url.QueryEscape(srv.URL)
+	if _, err := c.GetVersions(context.Background(), purl); err == nil {
+		t.Fatal("expected safehttp to refuse loopback, got nil error")
+	}
+	if n := hits.Load(); n != 0 {
+		t.Fatalf("loopback server received %d requests; safehttp gate did not block dial", n)
+	}
+}
+
 func TestRegistriesClientBulkLookupUsesSharedLatestPolicy(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

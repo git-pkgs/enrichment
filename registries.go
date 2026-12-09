@@ -14,8 +14,38 @@ type RegistriesClient struct {
 	client *registries.Client
 }
 
+// RegistriesOption configures a RegistriesClient.
+type RegistriesOption func(*registriesOptions)
+
+type registriesOptions struct {
+	client *registries.Client
+}
+
+// WithRegistriesClient sends every lookup through c instead of the default
+// registries client, for example to route requests through a caching proxy
+// or a private mirror. A nil c is ignored.
+//
+// WARNING: an injected client can reach loopback, RFC 1918 and link-local
+// addresses, so the caller has to supply the gate for untrusted PURLs.
+// WithSafeHTTP replaces the client's transport, so a client with a custom
+// transport has to apply safehttp.CheckHostIP in its own dialer.
+func WithRegistriesClient(c *registries.Client) RegistriesOption {
+	return func(o *registriesOptions) {
+		o.client = c
+	}
+}
+
 // NewRegistriesClient creates a client that queries registries directly.
-func NewRegistriesClient() *RegistriesClient {
+// With no options it uses a registries client whose transport refuses
+// loopback, RFC 1918 and link-local targets.
+func NewRegistriesClient(opts ...RegistriesOption) *RegistriesClient {
+	var o registriesOptions
+	for _, opt := range opts {
+		opt(&o)
+	}
+	if o.client != nil {
+		return &RegistriesClient{client: o.client}
+	}
 	return newRegistriesClient(defaultUserAgent)
 }
 

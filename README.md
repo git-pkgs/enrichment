@@ -39,6 +39,15 @@ reg := enrichment.NewRegistriesClient()      // direct registry queries only
 dep := enrichment.NewDepsDevClient()         // deps.dev API only
 ```
 
+`NewRegistriesClient` accepts `WithRegistriesClient`, which sends every lookup through a `*registries.Client` you build yourself, for example to route requests through a caching proxy or a private mirror:
+
+```go
+rc := registries.NewClient(registries.WithSafeHTTP())
+reg := enrichment.NewRegistriesClient(enrichment.WithRegistriesClient(rc))
+```
+
+The default client refuses loopback, RFC 1918 and link-local targets because a PURL's `repository_url` qualifier is attacker-controlled. An injected client can reach those addresses, so the caller has to supply the gate for untrusted PURLs. `WithSafeHTTP` replaces the client's transport: placed after it, `WithHTTPClient` or `WithTransport` removes the gate, and placed before it, the custom transport is lost. A client with a custom transport has to apply `safehttp.CheckHostIP` in its own dialer.
+
 `RegistriesClient.GetPackage` looks up a single package and, unlike `BulkLookup`, returns the error when the registry can't be queried.
 
 The ecosyste.ms client can also fan out from a source repository URL to the

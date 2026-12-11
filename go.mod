@@ -6,7 +6,7 @@ toolchain go1.27.4
 
 require (
 	github.com/ecosyste-ms/ecosystems-go v0.5.1
-	github.com/git-pkgs/purl v0.2.1
+	github.com/git-pkgs/purl v0.3.0
 	github.com/git-pkgs/registries v0.15.0
 	github.com/git-pkgs/spdx v0.3.6
 	github.com/git-pkgs/vers v0.7.2

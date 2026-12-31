@@ -9,8 +9,8 @@ github.com/cloudflare/circl v1.6.3/go.mod h1:2eXP6Qfat4O/Yhh8BznvKnJ+uzEoTQ6jVKJ
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
-github.com/ecosyste-ms/ecosystems-go v0.5.1 h1:9XcdEWIE8FHz01GEoM0McMvKEcR/D9yA/ET7aUzDX9g=
-github.com/ecosyste-ms/ecosystems-go v0.5.1/go.mod h1:IhsYBZfxkofxya0O1O2DlhDt281utWJ6VQO0mPVb99I=
+github.com/ecosyste-ms/ecosystems-go v0.6.0 h1:CRuD2CdrpZxnwjhsZ2gGbJ8jOKjvt9q6hRPbkoWnObg=
+github.com/ecosyste-ms/ecosystems-go v0.6.0/go.mod h1:WDzFl8bhZBbAFbdYFN42eyOxHetSSmgOqHq3U9F08cI=
 github.com/git-pkgs/pom v0.1.9 h1:gP7nqAS+UXITeRXjHhpyrMHRl9K3sRRBzRLV3+TeqHU=
 github.com/git-pkgs/pom v0.1.9/go.mod h1:sQBeYRzjCUn77fcABPn6I/a1aBHFxm55jTmkNxYtGtw=
 github.com/git-pkgs/purl v0.3.1 h1:QqNjN70iP1nl/MKK/EuS3wWFWOQB74uM4p64f3sxNkU=

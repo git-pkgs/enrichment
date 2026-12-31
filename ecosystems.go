@@ -205,9 +205,11 @@ func versionInfoFromEcosystems(
 }
 
 // GetDependentsByRepositoryURL finds packages published from repositoryURL and
-// fetches dependent packages for each of them.
+// fetches dependent packages for each of them. The repository lookup uses
+// compact records; dependent packages are fetched in full for their
+// repository metadata and registry URL.
 func (c *EcosystemsClient) GetDependentsByRepositoryURL(ctx context.Context, repositoryURL string, maxPackages, maxDependentsPerPackage int) ([]RepositoryDependents, error) {
-	pkgs, err := c.client.LookupPackagesByRepositoryURL(ctx, repositoryURL, maxPackages)
+	pkgs, err := c.client.LookupCompactPackagesByRepositoryURL(ctx, repositoryURL, maxPackages)
 	if err != nil {
 		return nil, err
 	}
@@ -240,7 +242,7 @@ func (c *EcosystemsClient) GetDependentsByRepositoryURL(ctx context.Context, rep
 		result = append(result, RepositoryDependents{
 			PackageName: pkg.Name,
 			Ecosystem:   pkg.Ecosystem,
-			PURL:        pkg.PURL,
+			PURL:        nullableValue(pkg.PURL),
 			Dependents:  out,
 		})
 	}

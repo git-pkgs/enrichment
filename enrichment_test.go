@@ -241,11 +241,59 @@ func TestEcosystemsClientGetDependentsByRepositoryURL(t *testing.T) {
 				http.Error(w, "bad per_page", http.StatusInternalServerError)
 				return
 			}
+			if got := r.URL.Query().Get("compact"); got != "true" {
+				t.Errorf("lookup compact = %q, want true", got)
+				http.Error(w, "bad compact", http.StatusInternalServerError)
+				return
+			}
 			_, _ = w.Write([]byte(`[
-				{"name":"widget-extra","ecosystem":"npm","purl":"pkg:npm/widget-extra","registry":{"name":"npmjs.org"}},
-				{"name":"widget","ecosystem":"npm","purl":"pkg:npm/widget","registry":{"name":"npmjs.org"}}
+				{
+					"id":2,
+					"updated_at":"2026-12-01T00:00:00Z",
+					"name":"widget-extra",
+					"ecosystem":"npm",
+					"registry":{"name":"npmjs.org"},
+					"description":null,
+					"latest_release_number":"0.1.0",
+					"latest_release_published_at":null,
+					"repository_url":"https://github.com/acme/widget",
+					"repo_metadata":{"id":7,"fork":false},
+					"dependent_packages_count":0,
+					"dependent_repos_count":0,
+					"downloads":null,
+					"downloads_period":null,
+					"licenses":"MIT",
+					"status":null,
+					"critical":false,
+					"purl":"pkg:npm/widget-extra",
+					"package_url":"https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages/widget-extra"
+				},
+				{
+					"id":1,
+					"updated_at":"2026-12-01T00:00:00Z",
+					"name":"widget",
+					"ecosystem":"npm",
+					"registry":{"name":"npmjs.org"},
+					"description":"A widget",
+					"latest_release_number":"1.0.0",
+					"latest_release_published_at":"2026-11-01T00:00:00Z",
+					"repository_url":"https://github.com/acme/widget",
+					"repo_metadata":{"id":7,"fork":false},
+					"dependent_packages_count":1,
+					"dependent_repos_count":2,
+					"downloads":100,
+					"downloads_period":"last-month",
+					"licenses":"MIT",
+					"status":null,
+					"critical":false,
+					"purl":"pkg:npm/widget",
+					"package_url":"https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages/widget"
+				}
 			]`))
 		case "/registries/npmjs.org/packages/widget/dependent_packages":
+			if r.URL.Query().Has("compact") {
+				t.Errorf("dependents request sent compact=%q, want full records", r.URL.Query().Get("compact"))
+			}
 			if got := r.URL.Query().Get("per_page"); got != "2" {
 				t.Errorf("widget per_page = %q, want 2", got)
 				http.Error(w, "bad per_page", http.StatusInternalServerError)
@@ -305,6 +353,9 @@ func TestEcosystemsClientGetDependentsByRepositoryURL(t *testing.T) {
 	}
 	if got[0].PackageName != "widget" || got[1].PackageName != "widget-extra" {
 		t.Fatalf("groups not sorted by package name: %+v", got)
+	}
+	if got[0].Ecosystem != "npm" || got[0].PURL != "pkg:npm/widget" || got[1].PURL != "pkg:npm/widget-extra" {
+		t.Fatalf("groups lost compact identity: %+v", got)
 	}
 	deps := got[0].Dependents
 	if len(deps) != 2 {

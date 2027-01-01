@@ -7,10 +7,10 @@ toolchain go1.27.4
 require (
 	github.com/ecosyste-ms/ecosystems-go v0.6.0
 	github.com/git-pkgs/purl v0.3.1
-	github.com/git-pkgs/registries v0.16.0
+	github.com/git-pkgs/registries v0.17.0
 	github.com/git-pkgs/spdx v0.3.8
-	github.com/git-pkgs/vers v0.7.2
-	github.com/git-pkgs/vulns v0.3.0
+	github.com/git-pkgs/vers v0.8.0
+	github.com/git-pkgs/vulns v0.4.0
 	github.com/oapi-codegen/nullable v1.2.0
 )
 
@@ -21,7 +21,7 @@ require (
 	github.com/git-pkgs/pom v0.1.9 // indirect
 	github.com/github/go-spdx/v2 v2.8.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
-	github.com/klauspost/compress v1.20.5 // indirect
+	github.com/klauspost/compress v1.21.0 // indirect
 	github.com/oapi-codegen/runtime v1.7.0 // indirect
 	github.com/package-url/packageurl-go v0.1.7 // indirect
 	github.com/pandatix/go-cvss v0.6.4 // indirect
